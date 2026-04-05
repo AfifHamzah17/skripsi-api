@@ -10,27 +10,27 @@ class TeacherController {
   static async checkTeacherMapel(req, res) {
     try {
       const { id } = req.user;
-      console.log("=== CHECK TEACHER MAPEL DEBUG ===");
-      console.log("User object from request:", req.user);
-      console.log("User ID extracted:", id);
+      //console.log("=== CHECK TEACHER MAPEL DEBUG ===");
+      //console.log("User object from request:", req.user);
+      //console.log("User ID extracted:", id);
       
       // Validasi ID user
       if (!id) {
-        console.log("ERROR: User ID is undefined or null");
+        //console.log("ERROR: User ID is undefined or null");
         return responseHandler.error(res, 400, "User ID is required");
       }
       
       // Cari guru berdasarkan user ID
-      console.log("Searching for guru with user ID:", id);
+      //console.log("Searching for guru with user ID:", id);
       const guru = await guruModel.findByUserId(id);
-      console.log("Guru found:", guru);
+      //console.log("Guru found:", guru);
       
       if (!guru || !guru.mapel || guru.mapel.length === 0) {
-        console.log("Guru has no mapel or mapel array is empty");
+        //console.log("Guru has no mapel or mapel array is empty");
         return responseHandler.success(res, 200, { hasMapel: false });
       }
       
-      console.log("Guru has mapel:", guru.mapel);
+      //console.log("Guru has mapel:", guru.mapel);
       return responseHandler.success(res, 200, { 
         hasMapel: true, 
         mapel: guru.mapel 
@@ -46,42 +46,46 @@ class TeacherController {
     try {
       const { id } = req.user;
       const { mapel } = req.body;
-      console.log("=== SAVE TEACHER MAPEL DEBUG ===");
-      console.log("User object from request:", req.user);
-      console.log("User ID extracted:", id);
-      console.log("Mapel from request body:", mapel);
+      //console.log("=== SAVE TEACHER MAPEL DEBUG ===");
+      //console.log("User object from request:", req.user);
+      //console.log("User ID extracted:", id);
+      //console.log("Mapel from request body:", mapel);
       
       // Validasi ID user
       if (!id) {
-        console.log("ERROR: User ID is undefined or null");
+        //console.log("ERROR: User ID is undefined or null");
         return responseHandler.error(res, 400, "User ID is required");
       }
       
       if (!mapel || !Array.isArray(mapel) || mapel.length === 0) {
-        console.log("ERROR: Invalid mapel data");
+        //console.log("ERROR: Invalid mapel data");
         return responseHandler.error(res, 400, "Mapel harus dipilih minimal satu");
       }
       
       // Cari guru berdasarkan user ID
-      console.log("Searching for existing guru with user ID:", id);
+      //console.log("Searching for existing guru with user ID:", id);
       let guru = await guruModel.findByUserId(id);
-      console.log("Existing guru:", guru);
+      //console.log("Existing guru:", guru);
       
       if (!guru) {
         // Buat baru jika belum ada
         const newGuru = {
           userId: id,
-          mapel
+          mapel,
+          createdAt: new Date().toISOString()
         };
-        console.log("Creating new guru:", newGuru);
+        //console.log("Creating new guru:", newGuru);
         guru = await guruModel.create(newGuru);
       } else {
         // Update jika sudah ada
-        console.log("Updating existing guru with mapel:", mapel);
-        await guruModel.update(guru.id, { mapel });
+        //console.log("Updating existing guru with mapel:", mapel);
+        await guruModel.update(guru.id, { 
+          mapel,
+          updatedAt: new Date().toISOString()
+        });
       }
       
-      console.log("Mapel saved successfully");
+      //console.log("Mapel saved successfully");
       return responseHandler.success(res, 200, { 
         message: "Mapel berhasil disimpan", 
         mapel 
@@ -93,46 +97,16 @@ class TeacherController {
   }
 
   // CRUD Operations untuk Guru
-
-  static async createTeacher(req, res) {
-    try {
-      const { nip, nama, email, mapel } = req.body;
-
-      // Validasi input
-      if (!nip || !nama || !email || !mapel) {
-        return responseHandler.error(res, 400, "Field nip, nama, email, dan mapel wajib diisi");
-      }
-
-      // Cek apakah NIP sudah terdaftar
-      const existingGuru = await guruModel.findByNip(nip);
-      if (existingGuru) {
-        return responseHandler.error(res, 400, "NIP sudah terdaftar");
-      }
-
-      // Buat guru baru
-      const guruData = {
-        nip,
-        nama,
-        email,
-        mapel,
-        createdAt: new Date().toISOString(),
-      };
-
-      const guru = await guruModel.create(guruData);
-
-      return responseHandler.success(res, 201, {
-        message: "Guru berhasil ditambahkan",
-        result: guru,
-      });
-    } catch (error) {
-      console.error("Error creating teacher:", error);
-      return responseHandler.error(res, 500, "Internal server error");
-    }
-  }
-
   static async getAllTeachers(req, res) {
     try {
+      //console.log("=== GET ALL TEACHERS DEBUG ===");
+      //console.log("Request received at:", new Date().toISOString());
+      //console.log("User from request:", req.user);
+      //console.log("User role:", req.user?.role);
+      
       const teachers = await guruModel.findAll();
+      //console.log("Teachers found:", teachers.length);
+      
       return responseHandler.success(res, 200, {
         message: "Berhasil mengambil data guru",
         result: teachers,
@@ -186,8 +160,6 @@ class TeacherController {
     }
   }
 
-
-
   // Endpoint untuk mendapatkan guru berdasarkan mapel
   static async getGuruByMapel(req, res) {
     try {
@@ -209,6 +181,84 @@ class TeacherController {
     }
   }
 
+  static async createTeacher(req, res) {
+    try {
+      const { nip, nama, email, mapel } = req.body;
+
+      // Validasi input
+      if (!nip || !nama || !email || !mapel) {
+        return responseHandler.error(res, 400, "Field nip, nama, email, dan mapel wajib diisi");
+      }
+
+      // Cek apakah NIP sudah terdaftar
+      const existingGuru = await guruModel.findByNip(nip);
+      if (existingGuru) {
+        return responseHandler.error(res, 400, "NIP sudah terdaftar");
+      }
+
+      // Buat guru baru
+      const guruData = {
+        nip,
+        nama,
+        email,
+        mapel,
+        createdAt: new Date().toISOString(),
+      };
+
+      const guru = await guruModel.create(guruData);
+
+      return responseHandler.success(res, 201, {
+        message: "Guru berhasil ditambahkan",
+        result: guru,
+      });
+    } catch (error) {
+      console.error("Error creating teacher:", error);
+      return responseHandler.error(res, 500, "Internal server error");
+    }
+  }
+
+  // Di src/controllers/teacherController.js, tambahkan fungsi ini:
+static async updateTeacherMapel(req, res) {
+  try {
+    const { userId } = req.params;
+    const { mapel } = req.body;
+    
+    if (!userId || !mapel) {
+      return res.status(400).json({
+        error: true,
+        message: "Field userId dan mapel wajib diisi"
+      });
+    }
+    
+    const teacherModel = new Teacher();
+    const teacher = await teacherModel.findByUserId(userId);
+    
+    if (!teacher) {
+      return res.status(404).json({
+        error: true,
+        message: "Data guru tidak ditemukan"
+      });
+    }
+    
+    // Update hanya field mapel
+    const updatedTeacher = await teacherModel.update(teacher.id, { 
+      mapel: mapel,
+      updatedAt: new Date().toISOString()
+    });
+    
+    return res.status(200).json({
+      error: false,
+      message: "Mapel guru berhasil diperbarui",
+      teacher: updatedTeacher
+    });
+  } catch (error) {
+    console.error('Error updating teacher mapel:', error);
+    return res.status(500).json({ 
+      error: true, 
+      message: "Internal server error" 
+    });
+  }
+}
 
   static async updateTeacher(req, res) {
     try {

@@ -9,7 +9,7 @@ const userModel = new User();
 // ===== Register =====
 router.post("/register", async (req, res) => {
   try {
-    console.log("=== REGISTRATION REQUEST ===");
+    // console.log("=== REGISTRATION REQUEST ===");
     const { nama, email, password, nohp, role, kelas, posisi, nip, mapel } = req.body;
 
     // 1. Validasi Input
@@ -51,7 +51,7 @@ router.post("/register", async (req, res) => {
     // 4. Buat User (menggunakan model)
     const createdUser = await userModel.create(newUserPayload);
 
-    console.log("User created successfully");
+    // console.log("User created successfully");
     return res.status(201).json({
       error: false,
       message: "Registrasi berhasil",
@@ -70,7 +70,7 @@ router.post("/register", async (req, res) => {
 // ===== Login =====
 router.post("/login", async (req, res) => {
   try {
-    console.log("=== LOGIN REQUEST ===");
+    // console.log("=== LOGIN REQUEST ===");
     const { email, password } = req.body;
 
     if (!email || !password) {
@@ -107,7 +107,7 @@ router.post("/login", async (req, res) => {
 
     // 5. Kirim Response
     const { password: _, ...userWithoutPassword } = user;
-    console.log("Login successful for user:", user.email);
+    // console.log("Login successful for user:", user.email);
 
     return res.status(200).json({
       error: false,

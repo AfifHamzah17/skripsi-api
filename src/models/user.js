@@ -1,141 +1,63 @@
-// src/models/User.js
-const bcrypt = require("bcryptjs");
-const { 
-  createDocument, 
-  getDocumentById, 
-  queryDocuments, 
-  updateDocument, 
-  deleteDocument 
-} = require("../utils/firestore");
+const { createDocument, getDocumentById, getAllDocuments, queryDocuments, updateDocument, deleteDocument } = require("../utils/firestore");
+const bcrypt = require('bcryptjs');
 
 class User {
-  constructor() {
-    this.collectionName = "users";
-  }
+  constructor() { this.col = "users"; }
 
-  // Create user
   async create(data) {
     try {
-      console.log("Creating new user:", data);
-      
-      const { password, ...userData } = data;
-      const hashedPassword = await bcrypt.hash(password, 10);
-      
-      const user = await createDocument(this.collectionName, {
-        password: hashedPassword,
-        ...userData
-      });
-      
-      // Hapus password dari response
-      const { password: _, ...userWithoutPassword } = user;
-      return userWithoutPassword;
-    } catch (error) {
-      console.error("Error creating user:", error);
-      throw error;
-    }
+      if (data.password) data.password = await bcrypt.hash(data.password, 10);
+      data.createdAt = new Date().toISOString();
+      return await createDocument(this.col, data);
+    } catch (e) { console.error("User create:", e.message); throw e; }
   }
 
-  // Find user by email
-  async findByEmail(email) {
-    try {
-      console.log("Finding user by email:", email);
-      
-      const users = await queryDocuments(this.collectionName, [
-        { field: "email", operator: "==", value: email }
-      ]);
-      
-      if (users.length === 0) {
-        console.log("User not found with email:", email);
-        return null;
-      }
-      
-      console.log("User found:", users[0]);
-      return users[0];
-    } catch (error) {
-      console.error("Error finding user by email:", error);
-      throw error;
-    }
+  async findAll() {
+    try { return await getAllDocuments(this.col); }
+    catch (e) { console.error("User findAll:", e.message); throw e; }
   }
 
-  // Find user by ID
   async findById(id) {
-    try {
-      console.log("Finding user by ID:", id);
-      const user = await getDocumentById(this.collectionName, id);
-      return user;
-    } catch (error) {
-      console.error("Error finding user by ID:", error);
-      throw error;
-    }
+    try { return await getDocumentById(this.col, id); }
+    catch (e) { console.error("User findById:", e.message); throw e; }
   }
 
-  // Find users by role
+  async findByEmail(email) {
+    try { const list = await queryDocuments(this.col, [{ field: "email", operator: "==", value: email }]); return list[0] || null; }
+    catch (e) { console.error("User findByEmail:", e.message); throw e; }
+  }
+
+  async findByNip(nip) {
+    try { const list = await queryDocuments(this.col, [{ field: "nip", operator: "==", value: nip }]); return list[0] || null; }
+    catch (e) { console.error("User findByNip:", e.message); throw e; }
+  }
+
+  async findByNisn(nisn) {
+    try { const list = await queryDocuments(this.col, [{ field: "nisn", operator: "==", value: nisn }]); return list[0] || null; }
+    catch (e) { console.error("User findByNisn:", e.message); throw e; }
+  }
+
   async findByRole(role) {
-    try {
-      console.log("Finding users by role:", role);
-      
-      const users = await queryDocuments(this.collectionName, [
-        { field: "role", operator: "==", value: role }
-      ]);
-      
-      console.log(`Found ${users.length} users with role ${role}`);
-      return users;
-    } catch (error) {
-      console.error("Error finding users by role:", error);
-      throw error;
-    }
+    try { return await queryDocuments(this.col, [{ field: "role", operator: "==", value: role }]); }
+    catch (e) { console.error("User findByRole:", e.message); throw e; }
   }
 
-  // Find teacher by subject (mapel)
-  async findTeacherBySubject(mapel) {
-    try {
-      console.log("Finding teacher by subject:", mapel);
-      
-      const teachers = await queryDocuments(this.collectionName, [
-        { field: "role", operator: "==", value: "guru" },
-        { field: "mapel", operator: "==", value: mapel }
-      ]);
-      
-      if (teachers.length === 0) {
-        console.log("Teacher not found with subject:", mapel);
-        return null;
-      }
-      
-      console.log("Teacher found:", teachers[0]);
-      return teachers[0];
-    } catch (error) {
-      console.error("Error finding teacher by subject:", error);
-      throw error;
-    }
-  }
-
-  // Update user
   async update(id, data) {
     try {
-      console.log("Updating user:", id, data);
-      
-      if (data.password) {
-        data.password = await bcrypt.hash(data.password, 10);
-      }
-      
-      const updatedUser = await updateDocument(this.collectionName, id, data);
-      return updatedUser;
-    } catch (error) {
-      console.error("Error updating user:", error);
-      throw error;
-    }
+      if (data.password) data.password = await bcrypt.hash(data.password, 10);
+      data.updatedAt = new Date().toISOString();
+      return await updateDocument(this.col, id, data);
+    } catch (e) { console.error("User update:", e.message); throw e; }
   }
 
-  // Delete user
   async delete(id) {
-    try {
-      console.log("Deleting user:", id);
-      await deleteDocument(this.collectionName, id);
-      return true;
-    } catch (error) {
-      console.error("Error deleting user:", error);
-      throw error;
-    }
+    try { await deleteDocument(this.col, id); return true; }
+    catch (e) { console.error("User delete:", e.message); throw e; }
+  }
+
+  async findTeacherBySubject(mapel) {
+    try { const G = require('./guru'); const g = await new G().findByMapel(mapel); return g?.[0] || null; }
+    catch (e) { console.error("findTeacherBySubject:", e.message); return null; }
   }
 }
 

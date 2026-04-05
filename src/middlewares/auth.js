@@ -1,3 +1,5 @@
+// src/middlewares/auth.js
+
 const jwt = require('jsonwebtoken');
 
 const verifyToken = (req, res, next) => {
@@ -9,14 +11,11 @@ const verifyToken = (req, res, next) => {
 
   jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
     if (err) {
+      console.error("JWT verification error:", err);
       return res.status(401).json({ error: true, message: 'Token tidak valid' });
     }
     
-    // Tambah logging untuk debugging
-    console.log("Decoded token:", decoded);
-    
-    // Perbaikan: Cek apakah ada field 'id' atau 'userId'
-    const userId = decoded.id || decoded.userId;
+    const userId = decoded.userId || decoded.id;
     
     if (!userId) {
       return res.status(401).json({ 
@@ -25,13 +24,11 @@ const verifyToken = (req, res, next) => {
       });
     }
     
-    // Perbaikan: Simpan userId ke req.user
     req.user = {
       ...decoded,
-      id: userId // Pastikan selalu ada field 'id' di req.user
+      id: userId
     };
     
-    console.log("Processed user object:", req.user);
     next();
   });
 };
@@ -41,19 +38,18 @@ const checkRole = (...allowedRoles) => {
     const userRole = req.user?.role;
     const userId = req.user?.id;
     
-    // Tambah logging untuk debugging
-    console.log("=== ROLE DEBUG ===");
-    console.log("User ID:", userId);
-    console.log("User role:", userRole);
-    console.log("Allowed roles:", allowedRoles);
-    console.log("Type of allowedRoles:", typeof allowedRoles);
-    console.log("Is allowedRoles an array?", Array.isArray(allowedRoles));
+    // console.log("=== ROLE DEBUG ===");
+    // console.log("User ID:", userId);
+    // console.log("User role:", userRole, "Type:", typeof userRole);
+    // console.log("Allowed roles:", allowedRoles);
+    // console.log("Allowed roles type:", typeof allowedRoles);
+    // console.log("Is allowedRoles array?", Array.isArray(allowedRoles));
     
-    // Handle kasus di mana allowedRoles adalah array yang berisi array
+    // Handle nested array
     let rolesToCheck = allowedRoles;
     if (allowedRoles.length === 1 && Array.isArray(allowedRoles[0])) {
       rolesToCheck = allowedRoles[0];
-      console.log("Extracted roles from nested array:", rolesToCheck);
+      // console.log("Extracted roles from nested array:", rolesToCheck);
     }
     
     if (!userRole) {
@@ -70,13 +66,19 @@ const checkRole = (...allowedRoles) => {
       });
     }
     
-    // Ubah menjadi case-insensitive
+    // Normalisasi role ke lowercase dengan aman
     const normalizedUserRole = userRole.toLowerCase();
-    const normalizedAllowedRoles = rolesToCheck.map(role => role.toLowerCase());
+    const normalizedAllowedRoles = rolesToCheck.map(role => {
+      if (typeof role === 'string') {
+        return role.toLowerCase();
+      }
+      console.warn("Invalid role type:", role, "Type:", typeof role);
+      return role;
+    });
     
-    console.log("Normalized user role:", normalizedUserRole);
-    console.log("Normalized allowed roles:", normalizedAllowedRoles);
-    console.log("Final comparison result:", normalizedAllowedRoles.includes(normalizedUserRole));
+    // console.log("Normalized user role:", normalizedUserRole);
+    // console.log("Normalized allowed roles:", normalizedAllowedRoles);
+    // console.log("Is allowed:", normalizedAllowedRoles.includes(normalizedUserRole));
     
     if (!normalizedAllowedRoles.includes(normalizedUserRole)) {
       return res.status(403).json({
@@ -84,6 +86,8 @@ const checkRole = (...allowedRoles) => {
         message: `Forbidden: akses ditolak. Role ${userRole} tidak diizinkan`,
       });
     }
+    
+    // console.log("Role check passed!");
     next();
   };
 };

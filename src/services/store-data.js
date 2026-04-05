@@ -10,7 +10,7 @@ async function storeData(id, data) {
 
   try {
     await predictCollection.doc(id).set(data);
-    console.log("Document successfully written!");
+    // console.log("Document successfully written!");
   } catch (error) {
     console.error("Error writing document:", error);
     throw error;

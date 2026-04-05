@@ -1,28 +1,6 @@
-// services/user-service.js
 class UserService {
-  constructor(db) {
-    this.db = db;
-    this.userRef = this.db.collection("users");
-  }
-
-  async getGuruById(userId) {
-    const doc = await this.userRef.doc(userId).get();
-    if (!doc.exists) return null;
-    const user = doc.data();
-    if (user.role !== "guru") return null;
-    return user;
-  }
-
-  async getAllKelas() {
-    // Asumsikan kelas ada di user yang role siswa
-    const snapshot = await this.userRef.where("role", "==", "siswa").get();
-    const kelasMap = {};
-    snapshot.forEach(doc => {
-      const { kelas } = doc.data();
-      if (kelas) kelasMap[kelas] = (kelasMap[kelas] || 0) + 1;
-    });
-    return kelasMap;
-  }
+  constructor(db) { this.db = db; this.ref = this.db.collection("users"); }
+  async getGuruById(userId) { const d = await this.ref.doc(userId).get(); if (!d.exists || d.data().role !== "guru") return null; return d.data(); }
+  async getAllKelas() { const s = await this.ref.where("role", "==", "siswa").get(); const m = {}; s.forEach(d => { const { kelas } = d.data(); if (kelas) m[kelas] = (m[kelas] || 0) + 1; }); return m; }
 }
-
 module.exports = UserService;
